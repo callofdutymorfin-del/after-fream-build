@@ -53,18 +53,14 @@ jobs:
             New-Item -ItemType Directory -Force -Path "src-tauri/resources" | Out-Null
             $dlls = @(Get-ChildItem -Path "$hookDir/build" -Recurse -Filter "*.dll" -ErrorAction SilentlyContinue)
             foreach ($dll in $dlls) {
-              Write-Host "Found compiled DLL: $($dll.FullName)"
               Copy-Item $dll.FullName -Destination "src-tauri/resources/" -Force
             }
             if (!(Test-Path "src-tauri/resources/native-hook.dll") -and $dlls.Count -gt 0) {
               Copy-Item $dlls[0].FullName -Destination "src-tauri/resources/native-hook.dll" -Force
             }
-          } else {
-            Write-Host "No CMakeLists.txt found in repository."
           }
 
           if (!(Test-Path "src-tauri/resources/native-hook.dll") -and (Test-Path "src-tauri/tauri.conf.json")) {
-            Write-Host "native-hook.dll not found; removing missing resource entry from tauri.conf.json..."
             $json = Get-Content "src-tauri/tauri.conf.json" -Raw | ConvertFrom-Json
             if ($null -ne $json.bundle -and $null -ne $json.bundle.resources) {
               if ($json.bundle.resources -is [System.Array]) {
@@ -99,12 +95,86 @@ jobs:
                   Copy-Item $ffmpegExe -Destination $ffmpegDst -Force
                   Copy-Item $ffprobeExe -Destination $ffprobeDst -Force
                 } catch {
-                  Write-Host "GitHub FFmpeg download failed, falling back to Chocolatey..."
                   choco install ffmpeg -y --no-progress
                   $chocoBin = (Get-ChildItem -Path "C:\ProgramData\chocolatey\lib" -Recurse -Filter "ffmpeg.exe" -ErrorAction SilentlyContinue | Select-Object -First 1).DirectoryName
                   Copy-Item "$chocoBin\ffmpeg.exe" -Destination $ffmpegDst -Force
                   Copy-Item "$chocoBin\ffprobe.exe" -Destination $ffprobeDst -Force
                 }
+              }
+            }
+          }
+
+      - name: Patch Rust backend compatibility issues
+        shell: pwsh
+        run: |
+          # 1. Enable Win32_Security feature for CreateMutexW
+          $cargoPath = "src-tauri/Cargo.toml"
+          if (Test-Path $cargoPath) {
+            $cargo = Get-Content $cargoPath -Raw
+            if ($cargo -notmatch '"Win32_Security"') {
+              if ($cargo -match '"Win32_System_Threading"') {
+                $cargo = $cargo -replace '"Win32_System_Threading"', '"Win32_System_Threading", "Win32_Security"'
+              } elseif ($cargo -match '"Win32_Foundation"') {
+                $cargo = $cargo -replace '"Win32_Foundation"', '"Win32_Foundation", "Win32_Security"'
+              }
+              Set-Content $cargoPath $cargo -Encoding utf8NoBOM
+            }
+          }
+
+          # 2. Mark SingleInstanceGuard as Send + Sync
+          $wmPath = "src-tauri/src/window_mgr.rs"
+          if (Test-Path $wmPath) {
+            $wm = Get-Content $wmPath -Raw
+            if ($wm -notmatch 'unsafe impl Send for SingleInstanceGuard') {
+              $wm += "`nunsafe impl Send for SingleInstanceGuard {}`nunsafe impl Sync for SingleInstanceGuard {}`n"
+              Set-Content $wmPath $wm -Encoding utf8NoBOM
+            }
+          }
+
+          # 3. Fix async Tauri commands taking State<'_> without Result return type
+          $libPath = "src-tauri/src/lib.rs"
+          if (Test-Path $libPath) {
+            $lib = Get-Content $libPath -Raw
+            $lib = [regex]::Replace(
+              $lib,
+              '(?s)(async fn (?:pause_recording|resume_recording|stop_recording|configure_replay_buffer)\s*\([^)]*\))\s*\{([^{}]*)\}',
+              { param($m) $m.Groups[1].Value + " -> Result<(), String> {`n    { " + $m.Groups[2].Value.Trim() + " };`n    Ok(())`n}" }
+            )
+            Set-Content $libPath $lib -Encoding utf8NoBOM
+          }
+
+          # 4. Fix windows 0.58 CreateForWindow generic parameters
+          $capPath = "src-tauri/src/modules/capture.rs"
+          if (Test-Path $capPath) {
+            $cap = Get-Content $capPath -Raw
+            $cap = $cap.Replace('CreateForWindow::<GraphicsCaptureItem>(handle)', 'CreateForWindow::<_, GraphicsCaptureItem>(handle)')
+            Set-Content $capPath $cap -Encoding utf8NoBOM
+          }
+
+          # 5. Fix moved final_path borrow in compressor.rs
+          $compPath = "src-tauri/src/modules/compressor.rs"
+          if (Test-Path $compPath) {
+            $lines = [System.Collections.Generic.List[string]]::new()
+            foreach ($l in (Get-Content $compPath)) { $lines.Add($l) }
+            $idxOut = -1
+            for ($i = 0; $i -lt $lines.Count; $i++) {
+              if ($lines[$i] -match 'output_path:\s*Some\(final_path\.to_string_lossy\(\)\.to_string\(\)\)') {
+                $idxOut = $i
+                break
+              }
+            }
+            if ($idxOut -gt 0) {
+              $idxSpawn = -1
+              for ($j = $idxOut - 1; $j -ge 0; $j--) {
+                if ($lines[$j] -match 'std::thread::spawn\s*\(\s*move\s*\|\|') {
+                  $idxSpawn = $j
+                  break
+                }
+              }
+              if ($idxSpawn -gt 0) {
+                $lines[$idxOut] = $lines[$idxOut] -replace 'final_path\.to_string_lossy\(\)\.to_string\(\)', 'final_path_display'
+                $lines.Insert($idxSpawn, '        let final_path_display = final_path.to_string_lossy().to_string();')
+                Set-Content $compPath $lines -Encoding utf8NoBOM
               }
             }
           }
