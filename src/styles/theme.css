@@ -1,0 +1,221 @@
+/* AFTER FREAM — Official Dark Purple Glassmorphism Design System */
+
+:root {
+  /* Core Surfaces */
+  --af-backdrop: #05050c;
+  --af-bg-main: #080812;
+  --af-bg-secondary: #0d0d1b;
+  --af-bg-card: #121225;
+  --af-bg-elevated: #19182d;
+
+  /* Brand & Accent */
+  --af-purple-primary: #7c3aed;
+  --af-purple-bright: #9333ff;
+  --af-purple-glow: #a855f7;
+  --af-blue-secondary: #536dff;
+
+  /* Typography */
+  --af-text-main: #f5f3ff;
+  --af-text-secondary: #a5a2bd;
+  --af-text-muted: #77748f;
+
+  /* Semantic */
+  --af-success: #22c55e;
+  --af-recording: #f43f5e;
+  --af-warning: #f59e0b;
+
+  /* Borders & Rim Highlights */
+  --af-border: #29243f;
+  --af-window-rim: rgba(49, 41, 87, 0.8);
+  --af-top-highlight: rgba(255, 255, 255, 0.1);
+
+  /* Fonts */
+  --af-font-sans: 'Inter', 'Vazirmatn', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --af-font-rtl: 'Vazirmatn', 'Inter', sans-serif;
+  --af-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-family: var(--af-font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: var(--af-backdrop);
+  color: var(--af-text-main);
+}
+
+[dir='rtl'] {
+  font-family: var(--af-font-rtl);
+}
+
+/* Outer Cosmic Window Backdrop */
+.af-cosmic-backdrop {
+  background-color: #05050c;
+  background-image:
+    radial-gradient(62% 54% at 14% 88%, rgba(83, 109, 255, 0.24) 0%, rgba(124, 58, 237, 0.12) 38%, transparent 72%),
+    radial-gradient(55% 48% at 88% 14%, rgba(147, 51, 255, 0.22) 0%, rgba(83, 109, 255, 0.1) 42%, transparent 75%),
+    radial-gradient(40% 35% at 50% 0%, rgba(124, 58, 237, 0.12) 0%, transparent 70%);
+}
+
+/* Desktop Window Shell */
+.af-window-shell {
+  background: linear-gradient(155deg, #0b0b19 0%, #080812 52%, #0a0918 100%);
+  border: 1px solid rgba(66, 55, 118, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 28px 80px -18px rgba(0, 0, 0, 0.85),
+    0 0 0 1px rgba(124, 58, 237, 0.14),
+    0 0 56px -22px rgba(124, 58, 237, 0.28);
+}
+
+/* Sidebar Atmospheric Silky Bottom Glow */
+.af-sidebar-surface {
+  background:
+    radial-gradient(125% 58% at 15% 102%, rgba(83, 109, 255, 0.26) 0%, rgba(124, 58, 237, 0.14) 44%, transparent 75%),
+    linear-gradient(180deg, rgba(13, 12, 27, 0.92) 0%, rgba(11, 10, 24, 0.86) 100%);
+}
+
+/* Active Sidebar Pill */
+.af-nav-active {
+  background: linear-gradient(95deg, #7c3aed 0%, rgba(109, 40, 217, 0.62) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 6px 22px -6px rgba(124, 58, 237, 0.7),
+    0 0 0 1px rgba(168, 85, 247, 0.35);
+}
+
+/* Glass Card Surface */
+.af-glass-card {
+  background: linear-gradient(180deg, rgba(20, 19, 40, 0.88) 0%, rgba(15, 14, 31, 0.84) 100%);
+  border: 1px solid rgba(49, 42, 82, 0.88);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 12px 30px -14px rgba(0, 0, 0, 0.65);
+}
+
+.af-glass-card-interactive {
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.af-glass-card-interactive:hover {
+  border-color: rgba(139, 92, 246, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    0 14px 34px -14px rgba(0, 0, 0, 0.72),
+    0 0 24px -10px rgba(124, 58, 237, 0.35);
+}
+
+/* Hero Seamless Right-to-Left Atmospheric Mask */
+.af-hero-mask {
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent 0%, transparent 18%, rgba(0, 0, 0, 0.25) 38%, rgba(0, 0, 0, 0.85) 64%, #000 88%),
+    linear-gradient(180deg, #000 0%, #000 62%, rgba(0, 0, 0, 0.45) 84%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(90deg, transparent 0%, transparent 18%, rgba(0, 0, 0, 0.25) 38%, rgba(0, 0, 0, 0.85) 64%, #000 88%),
+    linear-gradient(180deg, #000 0%, #000 62%, rgba(0, 0, 0, 0.45) 84%, transparent 100%);
+  mask-composite: intersect;
+}
+
+/* Iconic Circular Record Button Outer Luminous Halo */
+.af-record-ring {
+  background: conic-gradient(
+    from 215deg at 50% 50%,
+    #536dff 0deg,
+    #9333ff 115deg,
+    #c084fc 180deg,
+    #7c3aed 260deg,
+    #536dff 360deg
+  );
+  box-shadow:
+    0 0 38px -4px rgba(124, 58, 237, 0.62),
+    0 0 64px -10px rgba(83, 109, 255, 0.45);
+}
+
+.af-record-ring-active {
+  background: conic-gradient(
+    from 180deg at 50% 50%,
+    #f43f5e 0deg,
+    #fb7185 110deg,
+    #e11d48 220deg,
+    #f43f5e 360deg
+  );
+  box-shadow:
+    0 0 42px -2px rgba(244, 63, 94, 0.72),
+    0 0 72px -8px rgba(244, 63, 94, 0.4);
+}
+
+@keyframes af-pulse-ring {
+  0% {
+    transform: scale(0.98);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(1.13);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.13);
+    opacity: 0;
+  }
+}
+
+.af-animate-record-pulse {
+  animation: af-pulse-ring 1.75s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes af-splash-bar {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.af-splash-shimmer {
+  animation: af-splash-bar 0.9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Subtle Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(119, 116, 143, 0.32);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(168, 85, 247, 0.48);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af-animate-record-pulse,
+  .af-splash-shimmer {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}

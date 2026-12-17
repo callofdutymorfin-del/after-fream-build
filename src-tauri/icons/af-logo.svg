@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" fill="none" role="img" aria-label="AFTER FREAM AF Logo">
+  <defs>
+    <linearGradient id="af-bg-grad" x1="128" y1="96" x2="912" y2="928" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A855F7" />
+      <stop offset="50%" stop-color="#6366F1" />
+      <stop offset="100%" stop-color="#7C3AED" />
+    </linearGradient>
+    <linearGradient id="af-sheen" x1="160" y1="80" x2="640" y2="560" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+  <rect x="72" y="72" width="880" height="880" rx="228" fill="url(#af-bg-grad)" />
+  <rect x="72" y="72" width="880" height="880" rx="228" fill="url(#af-sheen)" />
+  <rect x="82" y="82" width="860" height="860" rx="218" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="20" />
+  <path d="M236 742L404 282H492L560 472H474L448 392L376 588H490L522 670H346L318 742H236Z" fill="#FFFFFF" />
+  <path d="M556 282H798V364H642V476H770V558H642V742H556V282Z" fill="#FFFFFF" />
+</svg>

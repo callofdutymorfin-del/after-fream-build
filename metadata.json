@@ -1,0 +1,6 @@
+{
+  "name": "AFTER FREAM",
+  "description": "Record · Replay · Share — Your ultimate desktop tool for capturing memorable moments.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

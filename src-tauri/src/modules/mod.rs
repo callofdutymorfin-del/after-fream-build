@@ -1,0 +1,12 @@
+pub mod audio;
+pub mod capture;
+pub mod compressor;
+pub mod encoder;
+pub mod game_detector;
+pub mod hotkeys;
+pub mod hud;
+pub mod library;
+pub mod recorder;
+pub mod replay;
+pub mod screenshot;
+pub mod telemetry;
