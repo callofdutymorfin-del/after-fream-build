@@ -24,6 +24,11 @@ jobs:
       - name: Setup Rust stable
         uses: dtolnay/rust-toolchain@stable
 
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
       - name: Install frontend dependencies
         run: npm install --legacy-peer-deps
 
@@ -39,11 +44,39 @@ jobs:
       - name: Build native C++ hook if present
         shell: pwsh
         run: |
-          if (Test-Path "src-tauri/native-hook/CMakeLists.txt") {
-            cmake -S src-tauri/native-hook -B src-tauri/native-hook/build -A x64
-            cmake --build src-tauri/native-hook/build --config Release
+          $cmakeFile = Get-ChildItem -Path . -Recurse -Filter "CMakeLists.txt" -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch "node_modules|target|\\build\\" } | Select-Object -First 1
+          if ($null -ne $cmakeFile) {
+            $hookDir = $cmakeFile.DirectoryName
+            Write-Host "Found CMakeLists.txt at: $hookDir"
+            cmake -S $hookDir -B "$hookDir/build" -A x64
+            cmake --build "$hookDir/build" --config Release
             New-Item -ItemType Directory -Force -Path "src-tauri/resources" | Out-Null
-            Get-ChildItem -Path "src-tauri/native-hook/build/Release" -Filter "*.dll" | Copy-Item -Destination "src-tauri/resources/" -Force
+            $dlls = @(Get-ChildItem -Path "$hookDir/build" -Recurse -Filter "*.dll" -ErrorAction SilentlyContinue)
+            foreach ($dll in $dlls) {
+              Write-Host "Found compiled DLL: $($dll.FullName)"
+              Copy-Item $dll.FullName -Destination "src-tauri/resources/" -Force
+            }
+            if (!(Test-Path "src-tauri/resources/native-hook.dll") -and $dlls.Count -gt 0) {
+              Copy-Item $dlls[0].FullName -Destination "src-tauri/resources/native-hook.dll" -Force
+            }
+          } else {
+            Write-Host "No CMakeLists.txt found in repository."
+          }
+
+          if (!(Test-Path "src-tauri/resources/native-hook.dll") -and (Test-Path "src-tauri/tauri.conf.json")) {
+            Write-Host "native-hook.dll not found; removing missing resource entry from tauri.conf.json..."
+            $json = Get-Content "src-tauri/tauri.conf.json" -Raw | ConvertFrom-Json
+            if ($null -ne $json.bundle -and $null -ne $json.bundle.resources) {
+              if ($json.bundle.resources -is [System.Array]) {
+                $json.bundle.resources = @($json.bundle.resources | Where-Object { $_ -notmatch "native-hook\.dll" })
+              } else {
+                $props = @($json.bundle.resources.PSObject.Properties | Where-Object { $_.Name -match "native-hook\.dll" } | Select-Object -ExpandProperty Name)
+                foreach ($p in $props) {
+                  $json.bundle.resources.PSObject.Properties.Remove($p)
+                }
+              }
+              $json | ConvertTo-Json -Depth 20 | Set-Content "src-tauri/tauri.conf.json" -Encoding utf8NoBOM
+            }
           }
 
       - name: Download FFmpeg & FFprobe sidecars if configured
