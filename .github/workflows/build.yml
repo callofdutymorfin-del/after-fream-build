@@ -58,11 +58,20 @@ jobs:
               if (!(Test-Path $ffmpegDst) -or !(Test-Path $ffprobeDst)) {
                 $zipPath = "$env:TEMP\ffmpeg.zip"
                 $extractPath = "$env:TEMP\ffmpeg_extract"
-                Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile $zipPath
-                Expand-Archive -Path $zipPath -DestinationPath $extractPath -Force
-                $binDir = Get-ChildItem -Path $extractPath -Directory | Select-Object -First 1
-                Copy-Item "$($binDir.FullName)\bin\ffmpeg.exe" -Destination $ffmpegDst -Force
-                Copy-Item "$($binDir.FullName)\bin\ffprobe.exe" -Destination $ffprobeDst -Force
+                try {
+                  Invoke-WebRequest -Uri "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip" -OutFile $zipPath -MaximumRedirection 5
+                  Expand-Archive -Path $zipPath -DestinationPath $extractPath -Force
+                  $ffmpegExe = (Get-ChildItem -Path $extractPath -Recurse -Filter "ffmpeg.exe" | Select-Object -First 1).FullName
+                  $ffprobeExe = (Get-ChildItem -Path $extractPath -Recurse -Filter "ffprobe.exe" | Select-Object -First 1).FullName
+                  Copy-Item $ffmpegExe -Destination $ffmpegDst -Force
+                  Copy-Item $ffprobeExe -Destination $ffprobeDst -Force
+                } catch {
+                  Write-Host "GitHub FFmpeg download failed, falling back to Chocolatey..."
+                  choco install ffmpeg -y --no-progress
+                  $chocoBin = (Get-ChildItem -Path "C:\ProgramData\chocolatey\lib" -Recurse -Filter "ffmpeg.exe" -ErrorAction SilentlyContinue | Select-Object -First 1).DirectoryName
+                  Copy-Item "$chocoBin\ffmpeg.exe" -Destination $ffmpegDst -Force
+                  Copy-Item "$chocoBin\ffprobe.exe" -Destination $ffprobeDst -Force
+                }
               }
             }
           }
