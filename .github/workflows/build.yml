@@ -1,0 +1,80 @@
+name: Build Windows Installer
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install frontend dependencies
+        run: npm install
+
+      - name: Generate app icons if missing
+        shell: pwsh
+        run: |
+          if (!(Test-Path "src-tauri/icons/icon.ico")) {
+            if (Test-Path "src/assets/af-logo.svg") {
+              npx --yes @tauri-apps/cli@2 icon src/assets/af-logo.svg
+            }
+          }
+
+      - name: Build native C++ hook if present
+        shell: pwsh
+        run: |
+          if (Test-Path "src-tauri/native-hook/CMakeLists.txt") {
+            cmake -S src-tauri/native-hook -B src-tauri/native-hook/build -A x64
+            cmake --build src-tauri/native-hook/build --config Release
+            New-Item -ItemType Directory -Force -Path "src-tauri/resources" | Out-Null
+            Get-ChildItem -Path "src-tauri/native-hook/build/Release" -Filter "*.dll" | Copy-Item -Destination "src-tauri/resources/" -Force
+          }
+
+      - name: Download FFmpeg & FFprobe sidecars if configured
+        shell: pwsh
+        run: |
+          if (Test-Path "src-tauri/tauri.conf.json") {
+            $conf = Get-Content "src-tauri/tauri.conf.json" -Raw
+            if ($conf -match "ffmpeg") {
+              New-Item -ItemType Directory -Force -Path "src-tauri/binaries" | Out-Null
+              $ffmpegDst = "src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe"
+              $ffprobeDst = "src-tauri/binaries/ffprobe-x86_64-pc-windows-msvc.exe"
+              if (!(Test-Path $ffmpegDst) -or !(Test-Path $ffprobeDst)) {
+                $zipPath = "$env:TEMP\ffmpeg.zip"
+                $extractPath = "$env:TEMP\ffmpeg_extract"
+                Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile $zipPath
+                Expand-Archive -Path $zipPath -DestinationPath $extractPath -Force
+                $binDir = Get-ChildItem -Path $extractPath -Directory | Select-Object -First 1
+                Copy-Item "$($binDir.FullName)\bin\ffmpeg.exe" -Destination $ffmpegDst -Force
+                Copy-Item "$($binDir.FullName)\bin\ffprobe.exe" -Destination $ffprobeDst -Force
+              }
+            }
+          }
+
+      - name: Build Windows Installer
+        run: npx --yes @tauri-apps/cli@2 build
+
+      - name: Upload Windows Installer Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AFTER-FREAM-Windows-Installer
+          path: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/msi/*.msi
+          if-no-files-found: error
